@@ -1,0 +1,18 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memuat…</title><meta name="description" content=""><link rel="icon" id="fav" href="data:,"><script src="https://cdn.tailwindcss.com/3.4.17"></script><script>tailwind.config={darkMode:'class'}</script></head>
+<body class="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+<header class="flex flex-wrap gap-4 items-center p-5"><a href="#" id="brand" class="font-bold text-xl mr-auto"></a><nav id="nav" class="flex flex-wrap gap-4"></nav><button id="theme" aria-label="Ganti tema">◐</button></header>
+<main id="main" class="min-h-screen"><p class="p-10 text-center animate-pulse">Memuat…</p></main><footer id="foot" class="p-8 text-center opacity-70"></footer>
+<script src="assets/js/render.js"></script><script>
+const root=document.documentElement;let data;
+const dark=v=>root.classList.toggle('dark',v);
+theme.onclick=()=>{dark(!root.classList.contains('dark'));try{localStorage.theme=root.classList.contains('dark')?'dark':'light'}catch{}};
+function show(){const s=data.settings,live=data.pages.filter(p=>p.status=='published'),slug=location.hash.slice(1);
+const p=slug?live.find(p=>p.slug==slug):live.find(p=>p.id==s.home)||live[0];
+brand.innerHTML=s.logo?`<img src="${url(s.logo)}" alt="${esc(s.name)}" class="h-9">`:esc(s.name);
+nav.innerHTML=live.filter(x=>x.menu).map(x=>`<a href="#${x.id==s.home?'':esc(x.slug)}">${esc(x.title)}</a>`).join('');
+foot.textContent=s.footer;
+if(!p){main.innerHTML='<p class="p-10 text-center">Halaman tidak ditemukan.</p>';return}
+document.title=p.seo.title||p.title;document.querySelector('[name=description]').content=p.seo.description||s.description;
+main.innerHTML=p.sections.map(b=>section(b,s)).join('');scrollTo(0,0)}
+fetch('database/site.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{data=d;let t;try{t=localStorage.theme}catch{}dark((t||d.settings.theme)=='dark');if(d.settings.favicon)fav.href=d.settings.favicon;document.body.style.fontFamily=d.settings.font;onhashchange=show;show()}).catch(()=>main.textContent='Database gagal dimuat. Jalankan lewat server atau GitHub Pages.');
+</script></body></html>
