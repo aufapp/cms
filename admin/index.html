@@ -1,0 +1,65 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><script src="https://cdn.tailwindcss.com/3.4.17"></script><script>tailwind.config={darkMode:'class'}</script>
+<style type="text/tailwindcss">button,.btn{@apply px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm hover:bg-indigo-500/10 cursor-pointer}input,select,textarea{@apply w-full p-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm}label{@apply block text-xs mt-3 mb-1}.box{@apply bg-white dark:bg-slate-800 rounded-2xl shadow-sm p-4}</style></head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+<header class="flex flex-wrap gap-2 p-3 items-center"><b class="mr-auto">Admin website</b><span id="stats" class="text-sm"></span>
+<button id="undo">Undo</button><button id="redo">Redo</button><button data-w="100%">Desktop</button><button data-w="768px">Tablet</button><button data-w="375px">Mobile</button><button id="theme">Tema</button><button id="exp">Unduh backup</button><label class="btn !m-0">Impor<input id="imp" type="file" accept=".json" hidden></label></header>
+<div class="grid gap-3 p-3 lg:grid-cols-[230px_1fr_290px] items-start">
+<aside class="box"><b>Halaman</b><div id="pages" class="grid gap-1 my-2"></div><div class="flex flex-wrap gap-1"><button data-a="add">Tambah</button><button data-a="dup">Duplikat</button><button data-a="del">Hapus</button><button data-a="up">Naik</button><button data-a="down">Turun</button></div><b class="block mt-5">Komponen</b><p class="text-xs opacity-60">Tarik ke kanvas atau klik</p><div id="palette" class="flex flex-wrap gap-1 mt-2"></div></aside>
+<main class="overflow-x-auto"><div id="canvas" class="mx-auto bg-white text-slate-900 rounded-2xl overflow-hidden min-h-[60vh] transition-all"></div></main>
+<aside class="box"><div class="flex flex-wrap gap-1"><button data-t="block">Komponen</button><button data-t="page">Halaman</button><button data-t="site">Website</button><button data-t="git">GitHub</button></div><div id="props"></div></aside></div>
+<div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white p-3 rounded-xl hidden"></div>
+<script src="../assets/js/render.js"></script><script>
+let D,pi=0,sel=null,tab='page',past=[],future=[],drag=null,token='';
+const P=()=>D.pages[pi],S=()=>P().sections.find(b=>b.id==sel),uid=()=>'id'+Math.random().toString(36).slice(2,9),copy=o=>JSON.parse(JSON.stringify(o));
+const say=m=>{toast.textContent=m;toast.classList.remove('hidden');clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.add('hidden'),4000)};
+const save=()=>{try{localStorage.draft=JSON.stringify(D)}catch{}};
+const mark=()=>{past.push(JSON.stringify(D));if(past.length>50)past.shift();future=[]};
+const edit=f=>{mark();f();save();draw()};
+const make=t=>({id:uid(),type:t,c:copy(BLOCKS[t]),s:{bg:'#ffffff',text:'#111827',pad:40,margin:0,align:'center',size:16}});
+function insert(t,at){edit(()=>{const b=make(t);P().sections.splice(at,0,b);sel=b.id;tab='block'})}
+function canvasDraw(){canvas.style.fontFamily=D.settings.font;canvas.innerHTML=P().sections.map((b,i)=>`<div draggable="true" data-i="${i}" class="cursor-move ${b.id==sel?'outline outline-2 -outline-offset-2 outline-indigo-500':''}"><div class="pointer-events-none">${section(b,D.settings,'../')}</div></div>`).join('')||'<p class="p-16 text-center opacity-50">Tarik komponen ke sini</p>'}
+const field=(obj,k,label,type)=>`<label>${label}</label>${type=='area'?`<textarea rows="4" data-o="${obj}" data-k="${k}"></textarea>`:Array.isArray(type)?`<select data-o="${obj}" data-k="${k}">${type.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input type="${type||'text'}" data-o="${obj}" data-k="${k}">`}`;
+const target=o=>({c:()=>S().c,s:()=>S().s,p:()=>P(),seo:()=>P().seo,w:()=>D.settings,g:()=>D.github}[o]());
+const up=k=>`<label>Unggah gambar ke GitHub</label><input type="file" accept="image/*" data-up="${k}">`;
+function panel(){let h='';if(tab=='block'){const b=S();if(!b)h='<p class="mt-3 text-sm">Klik komponen di kanvas.</p>';else{
+for(const k in b.c){h+=field('c',k,{title:'Judul/nama',text:'Teks',button:'Teks tombol',link:b.type=='contact'?'URL penerima form (mis. Formspree)':'Tautan',image:'URL gambar',alt:'Teks alternatif',items:'Isi (satu per baris: A | B)'}[k],k=='text'||k=='items'?'area':'');if(k=='image')h+=up('c.image')}
+h+=field('s','bg','Latar','color')+field('s','text','Warna teks','color')+field('s','size','Ukuran teks','number')+field('s','pad','Padding','number')+field('s','margin','Margin','number')+field('s','align','Posisi',['left','center','right'])+'<div class="flex gap-1 mt-3"><button data-a="bup">Naik</button><button data-a="bdown">Turun</button><button data-a="bdup">Duplikat</button><button data-a="bdel">Hapus</button></div>'}}
+if(tab=='page')h=field('p','title','Nama halaman')+field('p','slug','Slug')+field('p','status','Status',['draft','published'])+field('p','menu','Tampil di menu','checkbox')+field('seo','title','SEO title')+field('seo','description','Meta description','area')+field('seo','image','Featured image (URL)')+`<button class="mt-3" data-a="home">${D.settings.home==P().id?'Ini homepage':'Jadikan homepage'}</button>`;
+if(tab=='site')h=field('w','name','Nama website')+field('w','logo','URL logo')+up('w.logo')+field('w','favicon','URL favicon')+field('w','color','Warna utama','color')+field('w','font','Font',['system-ui','Georgia','Verdana','Trebuchet MS'])+field('w','theme','Tema default',['light','dark'])+field('w','description','SEO global','area')+field('w','footer','Footer (kontak, sosial)','area');
+if(tab=='git')h=field('g','owner','Pemilik (username)')+field('g','repo','Repository')+field('g','branch','Branch')+`<label>Token (tidak disimpan)</label><input id="tk" type="password" autocomplete="off"><div class="flex flex-wrap gap-1 mt-3"><button data-a="load">Muat dari GitHub</button><button data-a="publish">Publish</button><button data-a="status">Cek deploy</button></div><pre id="log" class="text-xs whitespace-pre-wrap mt-3">${esc(D.log||'')}</pre>`;
+props.innerHTML=h;props.querySelectorAll('[data-o]').forEach(e=>{const v=target(e.dataset.o)[e.dataset.k];e.type=='checkbox'?e.checked=v:e.value=v??'';e.onfocus=mark;e.oninput=()=>{if(e.type=='checkbox')mark();let n=e.type=='checkbox'?e.checked:e.value;if(e.dataset.k=='slug')n=n.toLowerCase().replace(/[^a-z0-9-]+/g,'-');target(e.dataset.o)[e.dataset.k]=n;save();canvasDraw();list()}});if(tab=='git')tk.value=token,tk.oninput=()=>token=tk.value}
+function list(){pages.innerHTML=D.pages.map((p,i)=>`<button data-p="${i}" class="text-left ${i==pi?'!border-indigo-500':''}">${esc(p.title)}${p.status=='draft'?' (draft)':''}</button>`).join('');const n=D.pages.filter(p=>p.status=='published').length;stats.textContent=`${D.pages.length} halaman, ${n} published, ${D.pages.length-n} draft`}
+function draw(){pi=Math.min(pi,D.pages.length-1);list();canvasDraw();panel()}
+async function gh(path,opt={}){const g=D.github;if(!token||!g.owner||!g.repo)throw Error('Isi pemilik, repository, dan token di tab GitHub');const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});if(!r.ok){const e=Error(r.status+' '+(await r.json()).message);e.status=r.status;throw e}return r.json()}
+const b64=s=>{let o='';new TextEncoder().encode(s).forEach(c=>o+=String.fromCharCode(c));return btoa(o)};
+const file='contents/database/site.json';
+const ref=()=>'?ref='+encodeURIComponent(D.github.branch);
+let sha=null;
+const actions={
+add(){edit(()=>{D.pages.push({id:uid(),title:'Halaman baru',slug:'halaman-'+uid().slice(2,6),status:'draft',menu:true,seo:{},sections:[]});pi=D.pages.length-1;sel=null;tab='page'})},
+dup(){edit(()=>{const p=copy(P());p.id=uid();p.title+=' (salinan)';p.slug+='-'+uid().slice(2,6);p.status='draft';D.pages.splice(++pi,0,p)})},
+del(){if(D.pages.length>1&&confirm('Hapus halaman ini?'))edit(()=>{D.pages.splice(pi,1);pi=0;sel=null})},
+up(){move(D.pages,pi,-1,j=>pi=j)},down(){move(D.pages,pi,1,j=>pi=j)},
+bup(){move(P().sections,P().sections.indexOf(S()),-1)},bdown(){move(P().sections,P().sections.indexOf(S()),1)},
+bdup(){edit(()=>{const b=copy(S());b.id=uid();P().sections.splice(P().sections.indexOf(S())+1,0,b);sel=b.id})},
+bdel(){edit(()=>{P().sections.splice(P().sections.indexOf(S()),1);sel=null})},
+home(){edit(()=>D.settings.home=P().id)},
+async load(){if(!confirm('Draft lokal akan diganti. Lanjutkan?'))return;const f=await gh(file+ref());sha=f.sha;const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));edit(()=>{D={...d,github:D.github};pi=0;sel=null});say('Data dimuat')},
+async publish(){if(new Set(D.pages.map(p=>p.slug)).size<D.pages.length)throw Error('Slug halaman harus unik');const cur=await gh(file+ref());if(sha&&sha!=cur.sha&&!confirm('Data di GitHub sudah berubah. Timpa?'))return;const {log,...out}=D;const r=await gh(file,{method:'PUT',body:JSON.stringify({message:'Publish konten',branch:D.github.branch,sha:cur.sha,content:b64(JSON.stringify(out,null,2))})});sha=r.content.sha;D.log=`Terkirim ${new Date().toLocaleString('id')}\nhttps://${D.github.owner}.github.io/${D.github.repo}/\n`+(D.log||'');save();draw();say('Terkirim. Deploy sedang berjalan.')},
+async status(){const r=await gh('actions/runs?per_page=5&branch='+encodeURIComponent(D.github.branch));log.textContent=r.workflow_runs.map(x=>`${new Date(x.created_at).toLocaleString('id')} : ${x.conclusion||x.status}`).join('\n')||'Belum ada deploy'}};
+function move(a,i,d,after){const j=i+d;if(j<0||j>=a.length)return;edit(()=>{[a[i],a[j]]=[a[j],a[i]];after?.(j)})}
+document.onclick=async e=>{const t=e.target.closest('button,[data-i]');if(!t)return;const d=t.dataset;e.target.closest('#canvas')&&e.preventDefault();
+if(d.a)try{await actions[d.a]()}catch(x){say(x.message)}else if(d.p){pi=+d.p;sel=null;tab='page';draw()}else if(d.t){tab=d.t;panel()}else if(d.i){sel=P().sections[d.i].id;tab='block';draw()}else if(d.w)canvas.style.maxWidth=d.w;else if(d.add)insert(d.add,P().sections.length)};
+document.ondragstart=e=>{const d=e.target.dataset;if(d){drag=d.add?{t:d.add}:d.i?{i:+d.i}:null;e.dataTransfer.setData('text','x')}};
+canvas.ondragover=e=>e.preventDefault();
+canvas.ondrop=e=>{e.preventDefault();if(!drag)return;const t=e.target.closest('[data-i]'),at=t?+t.dataset.i:P().sections.length;if(drag.t)insert(drag.t,at);else edit(()=>{const [b]=P().sections.splice(drag.i,1);P().sections.splice(at,0,b)});drag=null};
+document.addEventListener('change',e=>{const k=e.target.dataset.up,f=e.target.files?.[0];if(!k||!f)return;const r=new FileReader();r.onload=async()=>{try{const name='assets/images/'+Date.now()+'-'+f.name.replace(/[^\w.-]/g,'_');await gh('contents/'+name,{method:'PUT',body:JSON.stringify({message:'Unggah gambar',branch:D.github.branch,content:r.result.split(',')[1]})});const [o,key]=k.split('.');edit(()=>target(o)[key]=name);say('Terunggah. Tampil setelah deploy selesai.')}catch(x){say(x.message)}};r.readAsDataURL(f)});
+undo.onclick=()=>{if(past.length){future.push(JSON.stringify(D));D=JSON.parse(past.pop());save();draw()}};
+redo.onclick=()=>{if(future.length){past.push(JSON.stringify(D));D=JSON.parse(future.pop());save();draw()}};
+theme.onclick=()=>{const v=document.documentElement.classList.toggle('dark');try{localStorage.theme=v?'dark':'light'}catch{}};
+exp.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json'}));a.download='site.json';a.click()};
+imp.onchange=async()=>{try{const d=JSON.parse(await imp.files[0].text());if(!d.settings||!d.github||!d.pages?.length||!d.pages.every(p=>p.seo&&Array.isArray(p.sections)&&p.sections.every(b=>BLOCKS[b.type]&&b.c&&b.s)))throw 0;if(confirm('Ganti seluruh data?'))edit(()=>{D=d;pi=0;sel=null})}catch{say('File backup tidak valid')}imp.value=''};
+palette.innerHTML=Object.keys(BLOCKS).map(t=>`<button draggable="true" data-add="${t}">${t}</button>`).join('');
+try{if(localStorage.theme=='dark')document.documentElement.classList.add('dark')}catch{}
+(async()=>{try{let d;try{d=JSON.parse(localStorage.draft)}catch{}D=d||await(await fetch('../database/site.json',{cache:'no-store'})).json();draw()}catch{say('Database gagal dimuat. Jalankan lewat server.')}})();
+</script></body></html>
