@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memuat...</title>
+  <meta name="description" content="">
+  <meta property="og:title" content="">
+  <meta property="og:description" content="">
+  <meta property="og:image" content="">
+  <link rel="icon" id="favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%234f46e5'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>N</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link id="font-link" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Mencegah kedipan tema salah saat halaman pertama kali dimuat.
+    (function () {
+      try {
+        var saved = localStorage.getItem('cms_theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: 'rgb(var(--color-primary-rgb) / <alpha-value>)',
+            secondary: 'rgb(var(--color-secondary-rgb) / <alpha-value>)'
+          },
+          fontFamily: { sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/dompurify@3.1.7/dist/purify.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/assets/css/style.css?v=3">
+</head>
+<body class="min-h-screen bg-white font-sans text-slate-800 antialiased transition-colors duration-300 dark:bg-slate-900 dark:text-slate-100">
+
+  <!-- Loading animation -->
+  <div id="preloader" class="fixed inset-0 z-[100] flex items-center justify-center bg-white dark:bg-slate-900">
+    <div class="flex flex-col items-center gap-4">
+      <div class="loader-ring"></div>
+      <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">Memuat...</p>
+    </div>
+  </div>
+
+  <!-- Header / Navbar -->
+  <header id="site-header" class="sticky top-0 z-40 border-b border-transparent bg-white/80 backdrop-blur-md transition-all duration-300 dark:bg-slate-900/80"></header>
+
+  <!-- Konten halaman -->
+  <main id="app" class="min-h-[50vh]"></main>
+
+  <!-- Footer -->
+  <footer id="site-footer"></footer>
+
+  <!-- Tombol tema -->
+  <button type="button" id="theme-toggle" aria-label="Ganti tema" class="fixed bottom-5 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition-transform duration-200 hover:scale-110 active:scale-95 dark:bg-white dark:text-slate-900"></button>
+
+  <!-- Toast notification -->
+  <div id="toast-root" class="pointer-events-none fixed bottom-20 left-1/2 z-[90] flex -translate-x-1/2 flex-col items-center gap-2 sm:bottom-6 sm:left-auto sm:right-6 sm:translate-x-0"></div>
+
+  <script src="/assets/js/renderer.js?v=3"></script>
+  <script src="/assets/js/app.js?v=3"></script>
+</body>
+</html>
