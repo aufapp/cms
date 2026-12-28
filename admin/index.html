@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%234f46e5'/><text x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>N</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link id="font-link" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('cms_admin_theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: 'rgb(var(--color-primary-rgb) / <alpha-value>)',
+            secondary: 'rgb(var(--color-secondary-rgb) / <alpha-value>)'
+          },
+          fontFamily: { sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          boxShadow: { soft: '0 10px 40px -12px rgb(15 23 42 / 0.12)' }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/dompurify@3.1.7/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/admin/css/admin.css?v=3">
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
+
+  <!-- ===== Halaman Login ===== -->
+  <div id="login-view" class="hidden min-h-screen">
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="blob blob-a"></div>
+      <div class="blob blob-b"></div>
+    </div>
+    <div class="relative flex min-h-screen items-center justify-center p-4">
+      <div class="w-full max-w-md animate-rise">
+        <div class="mb-6 text-center">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-2xl font-extrabold text-white shadow-lg shadow-primary/30" id="login-logo">A</div>
+          <h1 class="mt-4 text-2xl font-extrabold tracking-tight" id="login-title">Admin Panel</h1>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Masuk untuk mengelola website Anda</p>
+        </div>
+        <form id="login-form" class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-slate-900 sm:p-8" novalidate>
+          <label class="block">
+            <span class="field-label">Username</span>
+            <div class="relative">
+              <i data-lucide="user-round" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+              <input id="login-username" name="username" autocomplete="username" required class="input pl-9" placeholder="Username">
+            </div>
+          </label>
+          <label class="mt-4 block">
+            <span class="field-label">Password</span>
+            <div class="relative">
+              <i data-lucide="lock" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" required class="input px-9" placeholder="Password">
+              <button type="button" id="login-toggle-password" aria-label="Tampilkan password" class="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><i data-lucide="eye" class="h-4 w-4"></i></button>
+            </div>
+          </label>
+          <label class="mt-4 flex items-center gap-2 text-sm">
+            <input id="login-remember" type="checkbox" class="checkbox">
+            <span>Ingat saya selama 30 hari</span>
+          </label>
+          <p id="login-error" class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"></p>
+          <button id="login-submit" type="submit" class="btn btn-primary mt-5 w-full">Masuk</button>
+        </form>
+        <p class="mt-4 text-center text-xs text-slate-400"><a href="/" class="hover:text-primary">← Kembali ke website</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Shell Admin ===== -->
+  <div id="app" class="hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-slate-200/80 bg-white transition-transform duration-300 dark:border-slate-800 dark:bg-slate-900 lg:translate-x-0"></aside>
+    <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-slate-900/50 backdrop-blur-sm lg:hidden"></div>
+
+    <div class="lg:pl-64">
+      <!-- Topbar -->
+      <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/80 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80 sm:px-6">
+        <button type="button" id="menu-open" class="btn-icon lg:hidden" aria-label="Buka menu"><i data-lucide="menu" class="h-5 w-5"></i></button>
+        <div class="min-w-0 flex-1">
+          <h1 id="page-title" class="truncate text-base font-bold sm:text-lg">Dashboard</h1>
+          <p id="page-subtitle" class="hidden truncate text-xs text-slate-500 dark:text-slate-400 sm:block"></p>
+        </div>
+        <a href="/" target="_blank" rel="noopener" class="btn btn-ghost hidden sm:inline-flex" title="Buka website di tab baru"><i data-lucide="external-link" class="h-4 w-4"></i><span>Lihat Website</span></a>
+        <button type="button" id="theme-toggle" class="btn-icon" aria-label="Ganti tema" title="Ganti tema terang/gelap"><i data-lucide="moon" class="h-5 w-5"></i></button>
+        <div class="relative">
+          <button type="button" id="user-menu-btn" class="flex items-center gap-2 rounded-full p-1 pr-2 transition hover:bg-slate-100 dark:hover:bg-slate-800">
+            <span id="user-avatar" class="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">A</span>
+            <span id="user-name" class="hidden text-sm font-semibold sm:block"></span>
+            <i data-lucide="chevron-down" class="h-4 w-4 opacity-60"></i>
+          </button>
+          <div id="user-menu" class="popover hidden">
+            <p class="px-3 py-2 text-xs text-slate-500 dark:text-slate-400"><span id="user-role"></span></p>
+            <button type="button" class="popover-item" data-user-action="password"><i data-lucide="key-round" class="h-4 w-4"></i>Ubah Password</button>
+            <button type="button" class="popover-item text-red-600 dark:text-red-400" data-user-action="logout"><i data-lucide="log-out" class="h-4 w-4"></i>Logout</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Konten -->
+      <main id="view" class="p-4 sm:p-6"></main>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="pointer-events-none fixed bottom-6 right-6 z-[95] flex flex-col items-end gap-2"></div>
+
+  <script src="/assets/js/renderer.js?v=3"></script>
+  <script src="/admin/js/ui.js?v=3"></script>
+  <script src="/admin/js/api.js?v=3"></script>
+  <script src="/admin/js/store.js?v=3"></script>
+  <script src="/admin/js/blocks.js?v=3"></script>
+  <script src="/admin/js/router.js?v=3"></script>
+  <script src="/admin/js/views/dashboard.js?v=3"></script>
+  <script src="/admin/js/views/pages.js?v=3"></script>
+  <script src="/admin/js/views/builder.js?v=3"></script>
+  <script src="/admin/js/views/media.js?v=3"></script>
+  <script src="/admin/js/views/menus.js?v=3"></script>
+  <script src="/admin/js/views/posts.js?v=3"></script>
+  <script src="/admin/js/views/settings.js?v=3"></script>
+  <script src="/admin/js/views/users.js?v=3"></script>
+  <script src="/admin/js/views/backup.js?v=3"></script>
+  <script src="/admin/js/app.js?v=3"></script>
+</body>
+</html>
