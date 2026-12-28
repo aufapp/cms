@@ -1,0 +1,16 @@
+{
+  "name": "mini-cms",
+  "version": "1.0.0",
+  "description": "Mini CMS + Landing Page Builder (Node.js + Express + JSON)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
